@@ -10,3 +10,8 @@
   display: flex;
   gap: var(--sds-size-space-200);
 }
+
+.pagination-virtual {
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+}

@@ -7,8 +7,16 @@ const breakpoints = {
 };
 
 export function useCustomMediaQuery(mediaQuery: string): boolean {
-  const [subscribe, getSnapshot] = useMemo(() => {
-    const mediaQueryList = globalThis.matchMedia(mediaQuery);
+  const [subscribe, getSnapshot, getServerSnapshot] = useMemo(() => {
+    if (typeof window === "undefined") {
+      return [
+        () => () => {},
+        () => false,
+        () => false,
+      ];
+    }
+
+    const mediaQueryList = window.matchMedia(mediaQuery);
 
     function subscribe(onStoreChange: () => void) {
       mediaQueryList.addEventListener("change", onStoreChange);
@@ -16,11 +24,12 @@ export function useCustomMediaQuery(mediaQuery: string): boolean {
     }
 
     const getSnapshot = () => mediaQueryList.matches;
+    const getServerSnapshot = () => false;
 
-    return [subscribe, getSnapshot];
+    return [subscribe, getSnapshot, getServerSnapshot];
   }, [mediaQuery]);
 
-  return useSyncExternalStore(subscribe, getSnapshot);
+  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }
 
 export const useMediaQuery = () => {

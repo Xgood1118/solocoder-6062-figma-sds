@@ -16,7 +16,6 @@ import {
   SliderField,
   Text,
   TextareaField,
-  formEventTargetToFormData,
 } from "primitives";
 import { useState } from "react";
 
@@ -37,9 +36,20 @@ export const StoryFieldset: Story = {
     const [output, setOutput] = useState("");
     return (
       <Form
-        onSubmit={(e) => {
-          e.preventDefault();
-          const data = formEventTargetToFormData(e.currentTarget);
+        onSubmit={(formData: FormData) => {
+          const data: Record<string, FormDataEntryValue | FormDataEntryValue[]> = {};
+          formData.forEach((value: FormDataEntryValue, key: string) => {
+            if (!Reflect.has(data, key)) {
+              data[key] = value;
+            } else {
+              const current = data[key];
+              if (Array.isArray(current)) {
+                current.push(value);
+              } else {
+                data[key] = [current, value];
+              }
+            }
+          });
           setOutput(JSON.stringify(data, null, 2));
         }}
       >

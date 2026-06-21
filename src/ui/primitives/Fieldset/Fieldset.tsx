@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { ComponentPropsWithoutRef } from "react";
+import React, { ComponentPropsWithoutRef } from "react";
 import {
   FieldError as RACFieldError,
   Form as RACForm,
@@ -32,10 +32,63 @@ export function FieldGroup({ ...props }: FieldGroupProps) {
   return <div {...props} className={classNames} />;
 }
 
-export type FormProps = RACFormProps & { singleLine?: boolean };
-export function Form({ className, singleLine, ...props }: FormProps) {
+export type FormProps = Omit<RACFormProps, "onSubmit"> & {
+  singleLine?: boolean;
+  onSubmit?: (formData: FormData) => void | Promise<void>;
+  onSuccess?: () => void;
+};
+
+export function Form({
+  className,
+  singleLine,
+  onSubmit,
+  onSuccess,
+  children,
+  ...props
+}: FormProps) {
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const formRef = React.useRef<HTMLFormElement>(null);
+
+  const handleSubmit = React.useCallback(
+    async (e: React.FormEvent<HTMLFormElement>) => {
+      e.preventDefault();
+      if (isSubmitting || !onSubmit) return;
+
+      const form = e.currentTarget;
+      const formData = new FormData(form);
+
+      setIsSubmitting(true);
+      try {
+        await onSubmit(formData);
+        form.reset();
+        onSuccess?.();
+      } finally {
+        setIsSubmitting(false);
+      }
+    },
+    [isSubmitting, onSubmit, onSuccess],
+  );
+
   const classNames = clsx(className, "form", singleLine && "form-single-line");
-  return <RACForm className={classNames} {...props} />;
+
+  return (
+    <RACForm
+      ref={formRef}
+      className={classNames}
+      onSubmit={handleSubmit}
+      aria-busy={isSubmitting || undefined}
+      {...props}
+    >
+      {React.Children.map(children, (child) => {
+        if (React.isValidElement(child)) {
+          return React.cloneElement(child as React.ReactElement, {
+            disabled: (child as React.ReactElement).props.disabled || isSubmitting,
+          });
+        }
+        return child;
+      })}
+    </RACForm>
+  );
 }
 
 export type FormDataValue = FormDataEntryValue | FormDataEntryValue[];
